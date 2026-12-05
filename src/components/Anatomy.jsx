@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollTrigger, useGSAP } from '../lib/gsap'
 import { PLIES, FLUTES } from '../data/site'
 import { getKraftDataURL } from '../lib/kraft'
@@ -33,9 +33,33 @@ function Profile({ n }) {
   )
 }
 
+// On-screen size of the fully exploded 7-ply stack at scale 1 (measured), plus a little air.
+const STACK_W = 460
+const STACK_H = 480
+
+/** Scale the 3D stack so it always fits the space it is given (phones get much less room than desktops). */
+function useFitScale(box) {
+  const [scale, setScale] = useState(1)
+  useEffect(() => {
+    const el = box.current
+    const update = () => {
+      const vw = window.innerWidth
+      const cap = vw >= 1024 ? 1 : vw >= 768 ? 0.9 : 0.75
+      setScale(Math.max(0.25, Math.min(cap, el.clientWidth / STACK_W, el.clientHeight / STACK_H)))
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [box])
+  return scale
+}
+
 export default function Anatomy() {
   const root = useRef()
   const stack = useRef()
+  const fitBox = useRef()
+  const fit = useFitScale(fitBox)
   const [active, setActive] = useState(0)
   const kraft = useMemo(() => getKraftDataURL(256), [])
   const n = PLIES[active].n
@@ -58,18 +82,35 @@ export default function Anatomy() {
 
   return (
     <section id="anatomy" ref={root} className="relative h-[340vh] bg-ink-2">
-      <div className="sticky top-0 flex h-svh flex-col md:flex-row items-center gap-6 md:gap-0 overflow-hidden px-6 md:px-12 pt-24 pb-8 md:py-0">
+      <div className="sticky top-0 flex h-svh flex-col md:flex-row items-center gap-6 md:gap-0 overflow-hidden px-6 md:px-12 pt-24 pb-6 md:py-0">
         {/* copy */}
         <div className="w-full md:w-[42%] md:pr-10">
           <p className="font-mono text-[12px] uppercase tracking-[0.12em] text-kraft-light">Board strength</p>
-          <h2 className="mt-5 text-[clamp(2.4rem,5vw,5rem)] font-display font-normal leading-[0.95] tracking-[-0.02em]">
+          <h2 className="mt-4 md:mt-5 text-[clamp(2rem,5vw,5rem)] font-display font-normal leading-[0.95] tracking-[-0.02em]">
             3, 5 or 7 ply. Choose by weight.
           </h2>
-          <div className="mt-8 md:mt-12 flex flex-col">
+          {/* phones: compact tabs + active description, so the animation below gets room */}
+          <div className="mt-5 md:hidden">
+            <div className="grid grid-cols-3 border-y border-cream/10">
+              {PLIES.map((p, i) => (
+                <div key={p.n} className={`relative py-2.5 text-center transition-opacity duration-500 ${i === active ? 'opacity-100' : 'opacity-45'}`}>
+                  <span className="font-display text-2xl tracking-tight">{p.name}</span>
+                  <span className={`absolute inset-x-3 -bottom-px h-0.5 bg-kraft transition-transform duration-500 ${i === active ? 'scale-x-100' : 'scale-x-0'}`} />
+                </div>
+              ))}
+            </div>
+            <div key={active} className="animate-[fadeUp_0.5s_ease-out]">
+              <p className="pt-3 font-mono text-[12px] uppercase tracking-[0.12em] text-cream/70">{PLIES[active].sub}</p>
+              <p className="pt-1.5 text-sm leading-relaxed text-cream/75">{PLIES[active].desc}</p>
+              <p className="pt-2 font-mono text-[12px] uppercase tracking-[0.12em] text-kraft-light">{PLIES[active].load}</p>
+            </div>
+          </div>
+
+          <div className="mt-12 hidden md:flex flex-col">
             {PLIES.map((p, i) => (
               <div
                 key={p.n}
-                className={`border-t border-cream/10 py-4 md:py-5 transition-all duration-500 ${i === active ? 'opacity-100' : 'opacity-50'}`}
+                className={`border-t border-cream/10 py-3 md:py-5 transition-all duration-500 ${i === active ? 'opacity-100' : 'opacity-50'}`}
               >
                 <div className="flex items-baseline justify-between">
                   <h3 className="text-2xl md:text-3xl font-display font-normal tracking-tight">
@@ -79,8 +120,8 @@ export default function Anatomy() {
                 </div>
                 <div className={`grid transition-[grid-template-rows] duration-700 ease-[cubic-bezier(.7,0,.2,1)] ${i === active ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
                   <div className="overflow-hidden">
-                    <p className="pt-3 max-w-md text-sm md:text-base leading-relaxed text-cream/75">{p.desc}</p>
-                    <p className="pt-3 font-mono text-[12px] uppercase tracking-[0.12em] text-kraft-light">{p.load}</p>
+                    <p className="pt-2 md:pt-3 max-w-md text-sm md:text-base leading-relaxed text-cream/75">{p.desc}</p>
+                    <p className="pt-2 md:pt-3 font-mono text-[12px] uppercase tracking-[0.12em] text-kraft-light">{p.load}</p>
                   </div>
                 </div>
               </div>
@@ -89,7 +130,7 @@ export default function Anatomy() {
         </div>
 
         {/* exploded board */}
-        <div className="relative flex w-full md:w-[58%] flex-1 md:h-full items-center justify-center">
+        <div className="relative flex min-h-0 w-full md:w-[58%] flex-1 flex-col md:h-full">
           <div className="absolute right-0 top-1/2 hidden lg:flex -translate-y-1/2 flex-col gap-2 font-mono text-[12px] uppercase tracking-[0.12em]">
             {Array.from({ length: 7 }, (_, i) => (
               <span key={i} className={`transition-all duration-500 ${i < n ? 'opacity-70 translate-x-0' : 'opacity-0 translate-x-4'}`}>
@@ -98,7 +139,8 @@ export default function Anatomy() {
             ))}
           </div>
 
-          <div className="[perspective:1600px] scale-[0.62] md:scale-90 lg:scale-100">
+          <div ref={fitBox} className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+          <div className="[perspective:1600px]" style={{ scale: fit }}>
             <div ref={stack} className="ply-stack relative h-[300px] w-[300px]" style={{ '--n': n }}>
               {Array.from({ length: 7 }, (_, i) => {
                 const flute = i % 2 === 1
@@ -118,10 +160,11 @@ export default function Anatomy() {
               })}
             </div>
           </div>
+          </div>
 
-          <div className="absolute bottom-0 left-0 right-0 flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
-            <div className="w-56 md:w-72">
-              <p className="mb-3 font-mono text-[12px] uppercase tracking-[0.12em] text-cream/70">Cross-section · {n}-ply</p>
+          <div className="relative shrink-0 md:absolute bottom-0 left-0 right-0 flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
+            <div className="w-44 md:w-72">
+              <p className="mb-2 md:mb-3 font-mono text-[12px] uppercase tracking-[0.12em] text-cream/70">Cross-section · {n}-ply</p>
               <Profile n={n} />
             </div>
             <div className="hidden md:flex gap-2">

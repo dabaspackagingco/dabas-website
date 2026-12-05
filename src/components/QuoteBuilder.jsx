@@ -44,13 +44,17 @@ function DimInput({ label, value, onChange }) {
 
 function Segmented({ options, value, onChange, format = (o) => o }) {
   return (
-    <div className="flex rounded-full border border-cream/15 p-1">
+    <div
+      className={`grid gap-1 border border-cream/15 p-1 ${
+        options.length > 3 ? 'grid-cols-2 rounded-2xl sm:grid-cols-4 sm:rounded-full' : 'grid-flow-col auto-cols-fr rounded-full'
+      }`}
+    >
       {options.map((o) => (
         <button
           key={o}
           type="button"
           onClick={() => onChange(o)}
-          className={`flex-1 rounded-full px-3 py-2 font-mono text-[12px] uppercase tracking-[0.12em] transition-colors duration-300 ${
+          className={`min-w-0 rounded-full px-2 py-2 font-mono text-[12px] uppercase tracking-[0.08em] sm:px-3 sm:tracking-[0.12em] transition-colors duration-300 ${
             o === value ? 'bg-kraft text-ink' : 'text-cream/75 hover:text-cream'
           }`}
         >
@@ -122,9 +126,9 @@ export default function QuoteBuilder() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* 3D preview */}
-        <div className="relative h-[52svh] lg:h-auto lg:min-h-[640px] lg:col-span-7 overflow-hidden rounded-[28px] border border-cream/10 bg-[radial-gradient(70%_60%_at_50%_40%,#2a2119,#120f0c)]">
+        <div className="relative min-w-0 h-[52svh] lg:h-auto lg:min-h-[640px] lg:col-span-7 overflow-hidden rounded-[28px] border border-cream/10 bg-[radial-gradient(70%_60%_at_50%_40%,#2a2119,#120f0c)]">
           <Suspense fallback={null}>
             <BoxPreview dims={safe} ply={ply} open={open} />
           </Suspense>
@@ -141,7 +145,7 @@ export default function QuoteBuilder() {
         </div>
 
         {/* controls */}
-        <div className="lg:col-span-5 rounded-[28px] border border-cream/10 bg-ink-2 p-6 md:p-8 flex flex-col gap-7">
+        <div className="min-w-0 lg:col-span-5 rounded-[28px] border border-cream/10 bg-ink-2 p-6 md:p-8 flex flex-col gap-7">
           <div className="grid gap-6">
             <DimInput label="Length" value={dims.L} onChange={set('L')} />
             <DimInput label="Width" value={dims.W} onChange={set('W')} />
@@ -155,7 +159,7 @@ export default function QuoteBuilder() {
             <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-cream/70">Printing</span>
             <Segmented options={PRINTS} value={print} onChange={setPrint} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="grid gap-2">
               <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-cream/70">Quantity</span>
               <input type="number" min={1} value={qty} onChange={(e) => setQty(Number(e.target.value))} className="field" />

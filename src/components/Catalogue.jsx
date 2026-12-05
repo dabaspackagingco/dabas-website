@@ -27,9 +27,9 @@ function Card({ p, i }) {
         className="product-card group relative flex h-[72svh] w-[82vw] md:w-[34vw] flex-col overflow-hidden rounded-[28px] border border-cream/10 bg-ink-2 p-6 md:p-8"
       >
         <div className="card-sheen pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-        <div className="relative flex items-start justify-between">
-          <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-kraft-light">{p.kind}</span>
-          <span className="rounded-full border border-cream/15 px-3 py-1.5 font-mono text-[12px] uppercase tracking-[0.12em] text-cream/70">
+        <div className="relative flex items-start justify-between gap-3">
+          <span className="min-w-0 font-mono text-[12px] uppercase tracking-[0.12em] text-kraft-light">{p.kind}</span>
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-cream/15 px-3 py-1.5 font-mono text-[12px] uppercase tracking-[0.12em] text-cream/70">
             {p.ply} ply
           </span>
         </div>
@@ -75,6 +75,21 @@ export default function Catalogue() {
           end: 'bottom bottom',
           scrub: true,
           invalidateOnRefresh: true,
+          // On phones a card is nearly the full screen width, so when scrolling stops,
+          // settle on the nearest panel, centred, instead of leaving it half off-screen.
+          snap: {
+            snapTo: (value) => {
+              if (window.innerWidth >= 768) return value
+              const d = distance()
+              const points = [...track.current.children].map((el) =>
+                Math.min(1, Math.max(0, (el.offsetLeft + el.offsetWidth / 2 - window.innerWidth / 2) / d)),
+              )
+              return gsap.utils.snap(points, value)
+            },
+            duration: { min: 0.2, max: 0.6 },
+            delay: 0.08,
+            ease: 'power2.inOut',
+          },
         },
       })
       gsap.to('.cat-bar', {

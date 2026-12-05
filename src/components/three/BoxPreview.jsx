@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import * as THREE from 'three'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Html, OrbitControls } from '@react-three/drei'
 import { gsap } from '../../lib/gsap'
 import { useInView } from '../../lib/useInView'
@@ -17,6 +18,29 @@ function useTweened(target) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   return v
+}
+
+const CAM = [3.6, 2.6, 4.6]
+const CAM_DIST = Math.hypot(...CAM)
+
+/**
+ * Keep the whole box in frame on any screen: work out how far the camera must be
+ * to fit a sphere around the box (plus open flaps and size tags), and glide there.
+ * Never comes closer than the original desktop framing.
+ */
+function FitCamera({ L, W, H, open }) {
+  const camera = useThree((s) => s.camera)
+  const aspect = useThree((s) => s.size.width / s.size.height)
+  const top = H - 0.9 + (open ? W / 2 : 0) // box sits on y = -0.9; open flaps stand up W/2
+  const R = Math.hypot(L / 2 + 0.35, W / 2 + 0.35, Math.max(0.9, top) + 0.15)
+  const halfV = THREE.MathUtils.degToRad(camera.fov / 2)
+  const halfH = Math.atan(Math.tan(halfV) * aspect)
+  const target = Math.max(CAM_DIST, R / Math.sin(Math.min(halfV, halfH)))
+  useFrame((_, dt) => {
+    const d = camera.position.length()
+    if (Math.abs(d - target) > 0.001) camera.position.setLength(THREE.MathUtils.damp(d, target, 4, dt))
+  })
+  return null
 }
 
 function Tag({ children }) {
@@ -44,7 +68,8 @@ export default function BoxPreview({ dims, ply, open }) {
 
   return (
     <div ref={ref} className="absolute inset-0" data-cursor="Drag">
-      <Canvas dpr={[1, 1.5]} frameloop={inView ? 'always' : 'never'} camera={{ position: [3.6, 2.6, 4.6], fov: 35 }}>
+      <Canvas dpr={[1, 1.5]} frameloop={inView ? 'always' : 'never'} camera={{ position: CAM, fov: 35 }}>
+        <FitCamera L={view.L} W={view.W} H={view.H} open={open} />
         <ambientLight intensity={0.6} />
         <directionalLight position={[4, 7, 4]} intensity={2.4} color="#fff0d8" />
         <directionalLight position={[-4, 2, -3]} intensity={0.8} color="#ffb877" />
